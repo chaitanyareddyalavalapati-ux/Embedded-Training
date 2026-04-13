@@ -1,0 +1,66 @@
+#include"STM32F407.h"
+#include<string>
+using namespace std;
+string res;
+char chh;
+void  USART2_init(){
+	// enable clock
+	RCC->AHB1ENR|=(1<<0);//port A
+	RCC->APB1ENR|=(1<<17);//USART2
+
+	// TX
+	GPIOA->MODER&=~(3<<4);//pA2
+	GPIOA->MODER|=(1<<5);
+	GPIOA->AFR[0]&=~(0xf<<8);
+	GPIOA->AFR[0]|=(7<<8);
+
+	// RX
+	GPIOA->MODER&=~(3<<6);//p
+	GPIOA->MODER|=(1<<7);
+	GPIOA->AFR[0]&=~(0xf<<12);
+	GPIOA->AFR[0]|=(7<<12);
+
+	// buard rate
+	USART2->BRR=0x683;//9600 buard rate
+	USART2->CR1|=(1<<3);//TE
+	USART2->CR1|=(1<<2);//RE
+	USART2->CR1|=(1<<13);//UE
+}
+void USART2_write(const string &ch) {
+    for (char c : ch) {
+        // Wait until DR empty
+        while (!(USART2->SR & (1 << 7))); // TXE =0 means data not transmission
+        USART2->DR = c;// DR is empty write
+    }
+    // Wait until transmission complete
+    while (!(USART2->SR & (1 << 6))); // TC
+}
+uint8_t USART2_READ(){
+	while(!(USART2->SR&(1<<5)));// 0 means->data not recived
+	return USART2->DR;// recieved read
+
+}
+void delay(){
+	for(int i=0;i<30000;i++);
+}
+void led(){
+	RCC->AHB1ENR|=(1<<3);//port D
+	
+	GPIOD->MODER&=~(3<<24);
+	GPIOD->MODER|=(1<<24);
+}
+int main(){
+	USART2_init();// USART2 init
+	led();// LED init
+	while(1){
+	   chh=USART2_READ();
+	   if(chh=='o'||chh=='O'){
+	   	GPIOD->ODR|=(1<<12);
+	   }
+	   else if(chh=='f'||ch=='F'){
+	   	GPIOD->ODR&=~(1<<12);
+	   }
+	}
+	
+}
+

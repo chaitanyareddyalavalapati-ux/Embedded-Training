@@ -1,0 +1,158 @@
+#include<stdint.h>
+#include"STM32F407.h"
+static int counter;
+static int status;
+char dataa;
+class singleton{
+	singleton(){
+		led_init();
+		usart1_init();
+		usart6_init();
+		button_init();
+	}
+	public:
+	static singleton& get_instance(){
+		static singleton instance;
+		return instance;
+	}
+	// remove move and copy
+	singleton(const singleton&obj)=delete;
+	singleton& operator=(const singleton& obj)=delete;
+	singleton(singleton&&obj)=delete;
+	singleton& operator=(singleton&& obj)=delete;
+	
+	//usart2
+	void usart1_init(){
+		RCC->APB2ENR|=(1<<4);//USART1 pin 4 
+		RCC->AHB1ENR|=(1<<0);//portA
+		//TX
+		GPIOA->MODER&=~(3<<18);
+		GPIOA->MODER|=(1<<19);
+		//AFR
+		GPIOA->AFR[1]&=~(0xF<<4);// reset
+		GPIOA->AFR[1]|=(7<<4);//set
+		
+		//RX
+		GPIOA->MODER&=~(3<<20);
+		GPIOA->MODER|=(1<<21);
+		//AFR
+		GPIOA->AFR[1]&=~(0xF<<8);// reset
+		GPIOA->AFR[1]|=(7<<8);//set
+		
+		//pull down and up
+		GPIOA->PUPDR&=~(3<<20);
+		GPIOA->PUPDR|=(1<<21);
+		
+		//USART buard rate setting
+		USART1->BRR=0x683;
+		USART1->CR1|=(1<<3);
+		USART1->CR1|=(1<<2);
+		USART1->CR1|=(1<<13);
+			
+	}
+	//usart2
+	void usart6_init(){
+		RCC->APB2ENR|=(1<<5);//USART6 pin 5 
+		RCC->AHB1ENR|=(1<<2);//portC
+		//TX
+		GPIOC->MODER&=~(3<<12);
+		GPIOC->MODER|=(1<<13);
+		//AFR
+		GPIOC->AFR[1]&=~(0xF<<20);// reset
+		GPIOC->AFR[1]|=(7<<20);//set
+		
+		//RX
+		GPIOC->MODER&=~(3<<14);
+		GPIOC->MODER|=(1<<15);
+		//AFR
+		GPIOC->AFR[1]&=~(0xF<<24);// reset
+		GPIOC->AFR[1]|=(7<<24);//set
+		
+		//pull down and up
+		GPIOC->PUPDR&=~(3<<24);
+		GPIOC->PUPDR|=(1<<24);
+		
+		//USART buard rate setting
+		USART6->BRR=0x683;
+		USART6->CR1|=(1<<3);
+		USART6->CR1|=(1<<2);
+		USART6->CR1|=(1<<13);
+			
+	}
+	void USART1_write(char c){
+		while(!(USART1->SR&(1<<7)));//checking data
+		USART1->DR=c;
+		while(!(USART1->SR&(1<<6)));//checking transmission completed or not
+	}
+	char USART1_Read(){
+		while(!(USART1->SR&(1<<5)));
+		return USART1->DR;
+	}
+	void USART6_write(char c){
+		while(!(USART6->SR&(1<<7)));//checking data
+		USART6->DR=c;
+		while(!(USART6->SR&(1<<6)));//checking transmission completed or not
+	}
+	char USART6_Read(){
+		while(!(USART6->SR&(1<<5)));
+		return USART6->DR;
+	}
+	void led_init(){
+		RCC->AHB1ENR|=(1<<3);//portD
+		GPIOD->MODER&=~(3<<28);
+		GPIOD->MODER|=(1<<28);
+		
+	}
+	void button_init(){
+		RCC->AHB1ENR|=(1<<0);//portA
+		GPIOA->MODER&=~(3<<0);
+		GPIOA->PUPDR&=~(3<<0);
+		GPIOA->PUPDR|=(1<<0);
+		
+	}
+	void delay(int n){
+		for(;n>0;n--){
+			for(int i=0;i<5000;i++){
+			
+			}
+		}
+	}
+};
+int main(){
+	auto& p=singleton::get_instance();
+	int prev=0;
+	while(1){
+		p.USART1_write('A');
+		dataa=p.USART6_Read();
+		status=GPIOA->IDR&(1<<0);
+		if(status==1&&prev==0){
+			p.delay(20);
+			if(GPIOA->IDR&(1<<0)){
+				GPIOD->ODR^=(1<<12);
+				p.delay(20);
+				counter++;
+			}
+			if(counter>4){
+				counter=0;
+				
+			}
+		}
+		prev=status;
+	}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,105 @@
+#include<stdint.h>
+#include"STM32F407.h"
+class singleton{
+	singleton(){}
+	public:
+	static singleton& get_instance(){
+		static singleton obj;
+		return obj;
+	}
+	void USART2_init(){
+		//enable the clock
+		RCC->APB1ENR|=(1<<17);// here i am enabling USART2;
+		RCC->AHB1ENR|=(1<<0);//i am enabling portA 
+				     //usart TX
+		GPIOA->MODER&=~(3<<4);//pA2 
+		GPIOA->MODER|=(1<<5);//as alternative
+				     // select AFR
+		GPIOA->AFR[0]&=~(0xF<<8);
+		GPIOA->AFR[0]|=(7<<8);
+
+		//usart RX
+		GPIOA->MODER&=~(3<<6);//pA2 
+		GPIOA->MODER|=(1<<7);//as alternative
+				     // select AFR
+		GPIOA->AFR[0]&=~(0xF<<12);
+		GPIOA->AFR[0]|=(7<<12);
+
+		// pull up and down
+		GPIOA->PUPDR&=~(3<<6);
+		GPIOA->PUPDR|=(1<<6);//pull down
+
+		//USART buard rate
+		USART2->BRR=0x683;//9600 buard rate
+		USART2->CR1|=(1<<2);//RX
+		USART2->CR1|=(1<<3);//TX
+		USART2->CR1|=(1<<13);//UE
+	}
+	void USART3_init(){
+		//enable the clock p10 & 11
+		RCC->APB1ENR|=(1<<18);// here i am enabling USART2;
+		RCC->AHB1ENR|=(1<<1);//i am enabling portA 
+				     //usart TX
+		GPIOB->MODER&=~(3<<20);//pA2 
+		GPIOB->MODER|=(1<<21);//as alternative
+				      // select AFR
+		GPIOB->AFR[1]&=~(0xF<<8);
+		GPIOB->AFR[1]|=(7<<8);
+
+		//usart RX
+		GPIOB->MODER&=~(3<<22);//pA2 
+		GPIOB->MODER|=(1<<23);//as alternative
+				      // select AFR
+		GPIOB->AFR[1]&=~(0xF<<12);
+		GPIOB->AFR[1]|=(7<<12);
+		// pull up and down
+		GPIOB->PUPDR&=~(3<<22);
+		GPIOB->PUPDR|=(1<<22);
+
+		//USART buard rate
+		USART3->BRR=0x683;//9600 buard rate
+		USART3->CR1|=(1<<2);//RX
+		USART3->CR1|=(1<<3);//TX
+		USART3->CR1|=(1<<13);//UE
+	}
+	// for write check status register
+	void USART2_write(char c){
+		while(!(USART2->SR&(1<<7)));// data is still in transimisssion
+		USART2->DR=c;
+		while(!(USART2->SR&(1<<6)));// 0 ->tranimssion not completed
+
+	}
+	// for write check status register
+	void USART3_write(char c){
+		while(!(USART3->SR&(1<<7)));// data is still in transimisssion
+		USART3->DR=c;
+		while(!(USART3->SR&(1<<6)));// 0 ->tranimssion not completed
+
+	}
+	char USART2_READ(){
+		while(!(USART2->SR&(1<<5)));
+		return USART2->DR;
+
+	}
+	void LED(){
+		RCC->AHB1ENR|=(1<<3);//GPIOD
+		GPIOD->MODER&=~(3<<12);//green
+		GPIOD->MODER|=(1<<12);//output
+	}
+
+};
+int main(){
+	auto uc=singleton::get_instance();
+	uc.USART2_init();
+	uc.USART3_init();
+	uc.LED();
+	while(1){
+		uc.USART2_write('A');	
+		while(!(USART3->SR&(1<<5)));
+		char data=USART3->DR;// must read
+		GPIOD->ODR^=(1<<12);//toggle led when recived
+	}
+
+}
+
+

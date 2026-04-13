@@ -1,0 +1,32 @@
+volatile uint32_t *NVIC_ISER0=(uint32_t*)(0xE000E100);
+void EXT1_button(){
+	// enable the clock
+	RCC->AHB1ENR|=(1<<0);//GPIOA
+	RCC->APB2ENR|=(1<<14);//SYSCFG clock
+	
+	// configure GPIO pin
+	GPIOA->MODER&=~(3<<1);//mark as input pin
+	//pull up and down
+	GPIOA->PUPDR&=~(3<<0);
+	GPIOA->PUPDR|=(2<<1);
+	
+	//map GPIO pint to ENTI1
+	SYSCFG->EXTICR[0]&=~(0xf<<4);
+	SYSCFG->EXTICR1|=(1<<4);
+	
+	// configure trigger
+	EXTI->RTSR|=(1<<1);
+	
+	// umask
+	EXTI->IMR|=(1<<1);
+	
+	//enable NVIC
+	*NVIC_ISER0|=(1<<7);	//IRQ number	
+};
+void EXTI1_Handler(){
+	if(EXTI->PR&(1<<1)){
+		GPIOD->ODR|=(1<<14);
+		 EXTI->PR |= (1<<1); // clear pending
+		
+	}
+}

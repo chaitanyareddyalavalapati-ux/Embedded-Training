@@ -1,0 +1,17 @@
+#include<iostream>
+#include<stdint.h>
+using namespace std;
+#pragma pack(1)
+struct uart{
+    uint8_t start ;
+    uint16_t data_bits;
+    uint8_t stop;
+};
+int main(){
+    uart dataframe;
+    cout<<"size of uart structure "<<sizeof(dataframe)<<endl;
+    cout<<"start offset "<<offsetof(uart,start)<<endl;
+    cout<<"data_bits offset "<<offsetof(uart,data_bits)<<endl;
+    cout<<"stop offset "<<offsetof(uart,stop);
+    
+}

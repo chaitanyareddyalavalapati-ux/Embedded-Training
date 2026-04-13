@@ -1,0 +1,19 @@
+#include<stdint.h>
+int main(){
+	uint32_t *pclockcntrl=(uint32_t *)0x40023830;
+	uint32_t *pGpiomoder=(uint32_t *)0x40020c00;
+	uint32_t *podroutput=(uint32_t *)0x40020c14;
+	*pclockcntrl|=1<<3;
+	// reset
+	*pGpiomoder&=~(3<<24);
+	// set
+	*pGpiomoder|=(1<<24);
+	while(1){
+		*podroutput|=1<<12;
+		for(int i=0;i<3000;i++);
+		*podroutput&=~(1<<12);
+		for(int i=0;i<3000;i++);
+	}
+}
+
+

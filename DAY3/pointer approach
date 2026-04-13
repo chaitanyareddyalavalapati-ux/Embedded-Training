@@ -1,0 +1,67 @@
+#include<iostream>
+#include<stdint.h>
+using namespace std;
+
+constexpr uint32_t RCC_addr=0x40023830;// in flash
+constexpr uint32_t GPIOD_addr=0x40020C00;
+constexpr uint32_t GPIOODR_addr=0x40020C14;
+constexpr uint32_t GPIOA_addr=0x40020000;
+constexpr uint32_t GPIOIDR_addr=0x40020010;
+
+inline volatile uint32_t& RCC=*reinterpret_cast<volatile uint32_t*>(RCC_addr);
+inline volatile uint32_t& GPIOD_MODER=*reinterpret_cast<volatile uint32_t*>(GPIOD_addr);
+inline volatile uint32_t&  GPIOD_ODR=*reinterpret_cast<volatile uint32_t*>(GPIOODR_addr);
+inline volatile uint32_t&  GPIOA_MODER=*reinterpret_cast<volatile uint32_t*>(GPIOA_addr);
+inline volatile uint32_t&  GPIOA_IDR=*reinterpret_cast<volatile uint32_t*>(GPIOIDR_addr);
+
+class GPIO{
+public:
+	static void enable_clock() noexcept{
+		RCC|=(1<<3);
+	}
+	static void modd(uint32_t pin)noexcept{
+		GPIOD_MODER&=~(3<<pin*2);
+		GPIOD_MODER|=(1<<pin*2);
+	}
+	static void on(uint32_t pin)noexcept{
+			GPIOD_ODR|=(1<<pin);
+	}
+	static void off(uint32_t pin)noexcept{
+				GPIOD_ODR&=~(1<<pin);
+	}
+};
+class switchh{
+	public:
+	static void enable_clock() noexcept{
+			RCC|=(1<<0);
+	}
+	static bool track(){
+		if(GPIOA_IDR&1){
+			return true;
+		}
+		else{
+			return false;
+		}
+	}
+
+};
+void delay(){
+	for(int i=0;i<3000;i++);
+}
+int main(){
+	constexpr uint32_t ledpin=12;
+	GPIO::enable_clock();
+	GPIO::modd(ledpin);
+	switchh::enable_clock();
+	while(true){
+		if(switchh::track()){
+		GPIO::on(ledpin);
+		delay();
+		}
+		else{
+		GPIO::off(ledpin);
+		delay();
+		}
+	}
+}
+

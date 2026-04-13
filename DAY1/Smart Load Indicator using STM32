@@ -1,0 +1,99 @@
+#include<iostream>
+#include<stdint.h>
+#include"STM32F407.h"
+using namespace std;
+int fixed=450;
+class Transformer{
+	uint8_t voltage;
+	uint8_t current;
+	uint8_t power;
+	public:
+	Transformer(int v,int c){
+		voltage=v;
+		current=c;
+	}
+	uint8_t calculate(){
+		power=voltage*current;
+		int res=(power/fixed)*100;
+		return res;
+	}
+};
+class LED{
+	uint8_t pin;
+	GPIO_TypeDef *gpio;
+	public:
+	LED(GPIO_TypeDef *g,uint8_t p){
+		pin=p;
+		gpio=g;
+	}
+	void init(){
+		RCC->AHB1ENR|=(1<<3);// enable clock to GPIOD
+		
+		gpio->MODER&=~(3<<pin*2);// reset the moder 
+		gpio->MODER|=(1<<pin*2);//set the moder here as output
+	}
+	void on(){
+		gpio->ODR|=(1<<pin);
+	}
+	void off(){
+		gpio->ODR&=~(1<<pin);
+	}
+};
+class switchh{
+	uint8_t pin;
+	GPIO_TypeDef *gpio;
+	public:
+	switchh(GPIO_TypeDef *g,uint8_t p){
+		pin=p;
+		gpio=g;
+	}
+	void init(){
+		RCC->AHB1ENR|=(1<<0);// enable clock to GPIOD
+		
+		gpio->MODER&=~(3<<pin*2);// reset the moder 
+	}
+	bool track(){
+		if(gpio->IDR&(1<<pin)){
+			return 1;
+		}
+		else{
+			return 0;
+		}
+	}
+};
+int main(){
+	switchh s(GPIOA,0);
+	Transformer t(10,100);
+	LED red(GPIOD,14);
+    	LED orange(GPIOD,13);
+    	LED green(GPIOD,12);
+    	LED blue(GPIOD,15);
+	s.init();
+	red.off();
+	orange.off();
+	green.off();
+	blue.off();
+	while(1){
+		if(s.track()){
+			uint8_t pr=t.calculate();
+			if(pr>=75&&pr<100){
+				//call red
+				red.on();
+						
+			}
+			else if(pr<75&&pr>=50){
+				//call orange
+				orange.on();
+			}
+			else if(pr<50&&pr>=25){
+				//call green
+				green.on();
+			}
+			else{
+				//blue
+				blue.on();
+			}
+		}
+	}
+	
+}

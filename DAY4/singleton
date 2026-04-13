@@ -1,0 +1,58 @@
+#include<stdint.h>
+#include"stm32f407.h"
+using namespace std;
+class GPIO{
+public:
+	static void init(){
+		RCC->AHB1ENR|=(1<<3);//port D
+		RCC->AHB1ENR |=(1<<0);//port A
+	}
+	static void output(uint8_t pin){
+		GPIOD->MODER&=~(3<<pin*2);//reset
+		GPIOD->MODER|=(1<<pin*2);//set as output for led
+	}
+	static void on(uint8_t pin){
+		GPIOD->ODR|=(1<<pin);// turn on led
+	}
+	static void off(uint8_t pin){
+			GPIOD->ODR&=~(1<<pin);// turn on led
+	}
+	static void delay(){
+		for(int i=0;i<3000;i++);
+	}
+};
+
+template<uint8_t pin>
+class LED{
+	LED(){
+		GPIO::init();
+	}
+public:
+	static LED& getinstance(){
+		static LED instance;
+		return instance;
+	}
+	// remove copy and move
+	LED(const LED&obj1)=delete;
+	LED& operator=(const LED& obj)=delete;
+	LED(LED&&obj1)=delete;
+	LED& operator=(LED&& obj)=delete;
+	// APIs
+	void toggle(){
+		GPIO::output(pin);
+		while(1){
+		GPIO::on(pin);
+		GPIO::delay();
+		GPIO::off(pin);
+		GPIO::delay();
+		}
+	}
+};
+int main(){
+	auto& led = LED<15>::getinstance();
+	auto& led1 = LED<13>::getinstance();
+
+	led.toggle();
+	led1.toggle();
+}
+

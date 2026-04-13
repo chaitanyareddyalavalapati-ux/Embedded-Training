@@ -1,0 +1,69 @@
+#include <cstdint>
+#include<iostream>
+#include<stdint.h>
+#include"stm32f407.h"
+void delay()
+{
+    for (std::uint32_t i = 0; i < 100000; ++i)
+    {
+        // Prevent optimization
+    }
+}
+
+class GPIO
+{
+public:
+    static void enable_clock()
+    {
+        RCC->AHB1ENR |= (1U << 3);  // Enable GPIOD clock
+    }
+
+    static void set_output(std::uint32_t pin)
+    {
+        GPIOD->MODER &= ~(3U << (pin * 2));
+        GPIOD->MODER |=  (1U << (pin * 2));
+    }
+
+    static void toggle(std::uint32_t pin)
+    {
+    	GPIOD->BSRR = (1U << pin);//set
+    	delay();
+    	GPIOD->BSRR = (1U << pin+16);//reset
+    }
+};
+
+// 🔹 Step 2: High-level abstraction (constructor)
+class LED
+{
+    std::uint32_t pin;
+
+public:
+    explicit LED(std::uint32_t p) : pin(p)
+    {
+        // Assumes clock is already enabled
+        GPIO::set_output(pin);
+    }
+
+    void toggle()
+    {
+        GPIO::toggle(pin);
+    }
+};
+int main()
+{
+    constexpr std::uint32_t LED_PIN = 12;
+
+    // Explicit hardware initialization
+    GPIO::enable_clock();
+
+    // Safe object creation (after hardware is ready)
+    LED led(LED_PIN);
+
+    while (true)
+    {
+        led.toggle();
+        delay();
+    }
+}
+
+

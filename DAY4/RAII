@@ -1,0 +1,64 @@
+#include<iostream>
+#include<stdint.h>
+#include"stm32f407.h"
+void delay(){
+	for(int i=0;i<30000;i++);
+}
+class critical {
+	public:
+	critical(){
+		//pin_led=p1;
+		//pin_swit=p2;
+		RCC->AHB1ENR |=(1<<3);// enable clock for portD
+		RCC->AHB1ENR |=(1<<0);//enable clock for portA
+	}
+	static void init_LED(int pin_led){
+		// select moder
+		GPIOD->MODER &=~ (3<<(pin_led*2));// reset the moder
+		GPIOD->MODER |=(1<<pin_led*2);//set the pin as output for led
+	}
+	static void init_switch(int pin_swit){
+			// select moder
+			GPIOD->MODER &=~(3<<pin_swit*2);//set the pin as output for led
+	}
+	static void blink(){
+		GPIOD->ODR|=(1<<12);
+		delay();
+		GPIOD->ODR&=~(1<<12);
+	}
+	static bool track(){
+		if(GPIOA->IDR&1){
+			return true;
+		}
+		else{
+			return false;
+		}
+	}
+	~critical(){
+			RCC->AHB1ENR &=~(1<<3);// enable clock for portD
+			RCC->AHB1ENR &=~(1<<0);//enable clock for portA
+		}
+
+};
+
+
+int main(){
+	{
+	constexpr uint8_t pin_led=12;
+	constexpr uint8_t pin_swit=0;
+	critical c;
+	critical::init_LED(pin_led);
+	critical::init_switch(pin_swit);
+	while(1){
+		if(critical::track()){
+			//critical::blink();
+			break;
+		}
+
+		critical::blink();
+
+	}
+
+	}
+}
+

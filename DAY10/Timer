@@ -1,0 +1,21 @@
+#include<stdint.h>
+#include"STM32F407.h"
+
+void Timer_init(){
+	// enable clock
+	RCC->APB1ENR|=(1<<0);// TIM2 Enable
+	TIM2->PSC=15999;
+	TIM2->ARR=999;
+	TIM2->DIER|=(1<<0);//enable timer
+	*NVIC|=(1<<28);
+	TIM2->CR1|=(1<<0);
+	
+}
+void TImer_IRQ_Handler(){
+	if(TIM2->SR&(1<<0)){
+		//do something
+		TIM2->SR&=~(1<<0);
+	}
+}
+
+

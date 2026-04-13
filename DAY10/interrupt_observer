@@ -1,0 +1,64 @@
+#include<stdint.h>
+#include"STM32F407.h"
+volatile uint32_t *NVIC=(uint32_t*)0xE000E100;// NVIC_ISER0
+
+class observer{
+	virtual void update()=0;
+};
+class subject:public observer{
+	observer* observers[10];
+	public:
+	void attach(observer* obj){
+		observers[count++]=obj;
+	}
+	void button_init(void){
+	// Enable clock to GPIO and SYSCFG
+	RCC->AHB1ENR|=(1<<0);//enable port A
+	RCC->APB2ENR|=(1<<14);//enable SYSCFG
+	
+	//modify input or output
+	GPIOA->MODER&=~(3<<1*2);// PA1 as input
+	
+	// connect GPIO to ENTI
+	SYSCFG->EXTICR[0]&=~(0xF<<4);// connecting to PA1 to EXT1
+	// enable the interrupt using IMR
+	EXTI->IMR|=(1<<1);
+	
+	// enable clock type
+	EXTI->RTSR|=(1<<1);
+	
+	*NVIC|=(1<<7);
+	
+	
+}
+void notify(){
+	for(auto p:observers){
+		p->update();
+	}
+}	
+}s;
+
+
+void EXTI1_IRQHandler(){
+	if(EXTI->PR&(1<<1)){
+		subject.notify();
+		EXTI->PR|=(1<<1);//clear
+		
+	}
+	
+}
+class Led:public observer{
+	void update(){
+		GPIOD->ODR^=(1<<12);
+	}
+}
+
+int main(){
+	observer obj;
+	
+	s.button_init();
+	s.attach(led);	
+
+}
+
+

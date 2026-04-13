@@ -1,0 +1,56 @@
+#include<stdint.h>
+// steps to calulate address
+/*1.for clock
+ RCC->GPIOD=base address of RCC+ offset of GPIOD
+ RCC base address=0x40023800;
+ here i am using RCC->AHB1ENR-> as AHB1ENR is used as it is connected to GPIO port i have sen it through  data sheet
+ RCC->AHB1ENR|=(1<<3);// here i am using GPIOD
+ here offset is 0x30
+ RCC->AHB1ENR=0x40023830;
+ GPIOx_ODR  offset= 0x14
+ */
+ // here hardware register address
+ constexpr uint32_t RCC_AHB1_base=0x40023830;
+ constexpr uint32_t GPIOD_MODER_base=0x40020C00;
+ constexpr uint32_t GPIOD_ODR_base=0x40020C14;
+ 
+ // here i am converting register address into pointer
+/* inline volatile uint32_t& RCC_AHB1=*reinterpret_cast<volatile uint32_t*>RCC_base;
+ inline volatile uint32_t& GPIOD_MODER=*reinterpret_cast<volatile uint32_t*>GPIOD_MODER_base;
+ inline volatile uint32_t& GPIOD_ODR=*reinterpret_cast<volatile uint32_t*>GPIOD_ODR_base;*/
+ 
+ template<uint32_t address>
+ struct Register{
+ 	static volatile uint32_t& value(){// here return type should be volatile beacus e type volatile
+ 		return *reinterpret_cast<volatile uint32_t*>address;
+ 	}
+ };
+ void delay(){
+ 	for(int i=0;i<30000;i++);
+ }
+ class LED{
+ 	public:
+ 	// here i am using RAII enable clock 
+ 	LED(){
+ 		Register<RCC_AHB1_base>::value()|=(1<<3);// enable clock for GPIOD
+ 		Register<GPIOD_MODER_base>::value()&=~(3<<24);//green PD12 first rest
+ 		Register<GPIOD_MODER_base>::value()|=(1<<24);//set as output
+ 	}
+ 	void led_on(){
+ 		Register<GPIOD_ODR_base>::value()|=(1<<12);// set as turn on
+ 	}
+ 	void led_off(){
+ 		Register<GPIOD_ODR_base>::value()&=~(1<<12);// set as turn off
+ 	}
+ 	void toggle(){
+ 		Register<GPIOD_ODR_base>::value()^=(1<<12);//toggle
+ 	}
+ };
+int main(){
+	LED d;
+	while(1){
+		d.led_on();
+		delay();
+		d.led_off();
+	}
+}

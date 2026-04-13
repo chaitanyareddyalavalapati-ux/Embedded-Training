@@ -1,0 +1,15 @@
+#include<stdint.h>
+#include"STM32F407.h"
+typedef struct {
+	GPIO_TypeDef* port;
+	uint16_t *pin;
+}GPIO_Handle;
+// led
+static inline void GPIO_init(GPIO_Handler*h ){
+	RCC->AHB1ENR&=~(3<<h->pin*2);
+	RCC->AHB1ENR|=(1<<)h->pin*2);
+	
+}
+int main(){
+
+}

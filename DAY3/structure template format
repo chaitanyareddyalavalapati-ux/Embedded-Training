@@ -1,0 +1,73 @@
+#include<iostream>
+#include<stdint.h>
+using namespace std;
+template<uint32_t address>
+struct Register{
+		static volatile uint32_t& value(){
+			return *reinterpret_cast<volatile uint32_t*>(address);
+		}
+};
+constexpr uint32_t RCC_addr=0x40023830;// in flash
+constexpr uint32_t GPIOD_addr=0x40020C00;
+constexpr uint32_t GPIOODR_addr=0x40020C14;
+constexpr uint32_t GPIOA_addr=0x40020000;
+constexpr uint32_t GPIOIDR_addr=0x40020010;
+
+class GPIO{
+public:
+	static void enable_clock() noexcept{
+		Register<RCC_addr>::value() |=(1<<3);
+	}
+	static void modd(uint32_t pin)noexcept{
+		//GPIOD_MODER&=~(3<<pin*2);
+		Register<GPIOD_addr>::value() &=~(3<<pin*2);
+		//GPIOD_MODER|=(1<<pin*2);
+		Register<GPIOD_addr>::value() |=(1<<pin*2);
+	}
+	static void on(uint32_t pin)noexcept{
+			//GPIOD_ODR|=(1<<pin);
+			Register<GPIOODR_addr>::value() |=(1<<pin);
+	}
+	static void off(uint32_t pin)noexcept{
+				//GPIOD_ODR&=~(1<<pin);
+			Register<GPIOODR_addr>::value() |=~(1<<pin);
+	}
+	static void toggle(uint32_t pin)noexcept{
+		//GPIOD_ODR^=(1<<pin);
+		Register<GPIOODR_addr>::value() ^=(1<<pin);
+	}
+	static void enable_clock_A()noexcept{
+		Register<RCC_addr>::value() |=(1<<0);
+	}
+	static void init1(uint32_t pin)noexcept{
+			//GPIOD_MODER&=~(3<<pin*2);
+			Register<GPIOA_addr>::value() &=~(3<<pin*2);//making as input mode
+	}
+	static bool track()noexcept{
+		if(Register<GPIOIDR_addr>::value()&1){
+			return 1;
+		}
+		else{
+			return 0;
+		}
+	}
+};
+void delay(){
+	for(int i=0;i<3000;i++);
+}
+int main(){
+	constexpr uint32_t ledpin=13;
+	constexpr uint32_t switchpin=0;
+	GPIO::enable_clock();
+	GPIO::modd(ledpin);
+	GPIO::enable_clock_A();
+	GPIO::init1(switchpin);
+	while(true){
+		if(GPIO::track()){
+		GPIO::toggle(ledpin);
+		delay();
+		}
+	}
+}
+
+

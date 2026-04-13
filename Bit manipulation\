@@ -1,0 +1,25 @@
+Bit manupulation
+
+1. print binary: (n>>i)&1;
+2. to check power or not: n&(n-1);
+
+to find unique element in array 
+
+int findUnique(int arr[], int size) {
+    int result = 0;
+
+    for(int i = 0; i < size; i++) {
+        result ^= arr[i];// a^a=0 it means it removes duplicates and keep only unique elements
+    }
+
+    return result;
+}
+
+
+XOR all elements → gives a ^ b
+Find rightmost set bit using x & (-x)
+Divide elements into two groups based on that bit
+XOR each group → get the two unique numbers
+
+
+
